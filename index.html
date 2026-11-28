@@ -215,7 +215,7 @@ footer span { color: #9aa39d; font-weight: 400; letter-spacing: 0; }
       <p class="hero-copy">직접 방문한 맛집을 추가하고 나만의 기준으로 평가해 보세요.</p>
       <div class="hero-actions">
         <button class="primary-btn" id="openFormBtn">＋ 맛집 추가하기</button>
-        <button class="secondary-btn" id="resetDemoBtn" type="button">전체 데이터 초기화</button>
+        <button class="secondary-btn" id="resetDemoBtn" type="button">새로고침</button>
       </div>
     </section>
 
@@ -338,12 +338,17 @@ footer span { color: #9aa39d; font-weight: 400; letter-spacing: 0; }
         <h3>💬 방문자 후기</h3>
         <div id="reviewList" class="review-list"></div>
       </section>
-      <p class="detail-summary">※ 현재 버전은 이 브라우저에만 저장되는 시제품입니다. 다른 사람의 기기와 평가는 공유되지 않습니다. 작성자 정보는 표시하지 않지만, 중복 참여를 완전히 막지는 못합니다.</p>
+      <p class="detail-summary">※ 평가는 익명으로 공개 저장됩니다. 로그인 없이 참여하므로 같은 사람이 여러 번 평가하거나 추천할 수 있습니다.</p>
     </div>
   </dialog>
 
   <footer>ERICA FOOD TIER LIST <span>나만의 맛집 지도를 만들어 보세요.</span></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+const SUPABASE_URL = "https://cxokrmuiqhzzrjfcjgwu.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_xDCjVtQioOmuxBW-s9z5sw_oV3ov1Cd";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 const tiers = [
   { id: "S", title: "인생 맛집" },
   { id: "A", title: "추천 맛집" },
@@ -351,12 +356,6 @@ const tiers = [
   { id: "C", title: "조금 아쉬움" },
   { id: "D", title: "재방문은 고민" }
 ];
-
-const STORAGE_KEY = "erica-food-tier-list-v1";
-
-// 주변 음식점의 상호·주소는 검색으로 확인한 초기 목록입니다.
-// 티어 B는 실제 맛 평가가 아닌 임시 배치이며, 사용자가 직접 변경할 수 있습니다.
-const starterRestaurants = [];
 
 const categoryPhotos = {
   "한식": "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=500&q=80",
@@ -367,38 +366,99 @@ const categoryPhotos = {
   "카페": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=500&q=80",
   "기타": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&q=80"
 };
-categoryPhotos["한식"] = "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=500&q=80";
 
-let restaurants;
-try {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  restaurants = saved === null ? [...starterRestaurants] : JSON.parse(saved);
-} catch {
-  restaurants = [...starterRestaurants];
-}
+let restaurants = [];
+let communityData = {};
+let activeRestaurantId = null;
+let isLoading = false;
 
 const board = document.getElementById("tierBoard");
 const dialog = document.getElementById("restaurantDialog");
 const form = document.getElementById("restaurantForm");
 const template = document.getElementById("restaurantTemplate");
+const detailDialog = document.getElementById("detailDialog");
 
-function save() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(restaurants));
-  } catch (error) {
-    console.warn("브라우저 저장소를 사용할 수 없습니다.", error);
+function showError(message, error) {
+  console.error(message, error);
+  alert(message + (error?.message ? "\n\n" + error.message : ""));
+}
+
+function communityFor(id) {
+  if (!communityData[id]) communityData[id] = { reviews: [], menus: [] };
+  return communityData[id];
+}
+
+function averageFor(id) {
+  const reviews = communityFor(id).reviews;
+  if (!reviews.length) return null;
+  return reviews.reduce((sum, r) =>
+    sum + (Number(r.taste) + Number(r.value) + Number(r.portion) + Number(r.mood)) / 4, 0
+  ) / reviews.length;
+}
+
+function automaticTier(id) {
+  const reviews = communityFor(id).reviews;
+  const avg = averageFor(id);
+  if (reviews.length < 3 || avg === null) return "B";
+  if (avg >= 4.5) return "S";
+  if (avg >= 4.0) return "A";
+  if (avg >= 3.0) return "B";
+  if (avg >= 2.0) return "C";
+  return "D";
+}
+
+function stars(id) {
+  const avg = averageFor(id);
+  return avg === null
+    ? "평가 대기"
+    : `방문자 평균 ${avg.toFixed(1)} / 5 · ${communityFor(id).reviews.length}명 평가`;
+}
+
+async function loadAll() {
+  if (isLoading) return;
+  isLoading = true;
+  board.innerHTML = '<p class="empty-tier">Supabase에서 맛집 정보를 불러오는 중...</p>';
+
+  const [restaurantResult, reviewResult, menuResult, voteResult] = await Promise.all([
+    db.from("restaurants").select("*").order("created_at", { ascending: false }),
+    db.from("reviews").select("*").order("created_at", { ascending: false }),
+    db.from("menu_items").select("*").order("created_at", { ascending: true }),
+    db.from("menu_votes").select("*")
+  ]);
+
+  isLoading = false;
+
+  const failed = [restaurantResult, reviewResult, menuResult, voteResult].find(r => r.error);
+  if (failed) {
+    showError("데이터를 불러오지 못했어. Supabase 테이블과 API 권한을 확인해줘.", failed.error);
+    board.innerHTML = '<p class="empty-tier">데이터를 불러오지 못했습니다.</p>';
+    return;
   }
+
+  restaurants = restaurantResult.data || [];
+  communityData = {};
+
+  (reviewResult.data || []).forEach(review => {
+    const item = communityFor(review.restaurant_id);
+    item.reviews.push({
+      taste: Number(review.taste),
+      value: Number(review.value),
+      portion: Number(review.portion),
+      mood: Number(review.mood),
+      comment: review.comment || "",
+      createdAt: review.created_at
+    });
+  });
+
+  (menuResult.data || []).forEach(menu => {
+    communityFor(menu.restaurant_id).menus.push({
+      id: menu.id,
+      name: menu.name,
+      votes: (voteResult.data || []).filter(vote => vote.menu_id === menu.id).length
+    });
+  });
+
   render();
-}
-
-function createRestaurantId() {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return window.crypto.randomUUID();
-  }
-  return "restaurant-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-}
-function stars(n) {
-  return Number(n) > 0 ? "내 별점 " + "★".repeat(Number(n)) + "☆".repeat(5 - Number(n)) : "내 별점 미등록";
 }
 
 function render() {
@@ -415,9 +475,9 @@ function render() {
     row.className = `tier-row tier-${tier.id}`;
     row.innerHTML = `<div class="tier-label"><strong>${tier.id}</strong><span>${tier.title}</span></div><div class="tier-content"></div>`;
     const content = row.querySelector(".tier-content");
-    const items = filtered.filter(r => r.tier === tier.id);
+    const items = filtered.filter(r => automaticTier(r.id) === tier.id);
 
-    if (items.length === 0) {
+    if (!items.length) {
       const empty = document.createElement("span");
       empty.className = "empty-tier";
       empty.textContent = "아직 등록된 맛집이 없어요.";
@@ -425,6 +485,7 @@ function render() {
     } else {
       items.forEach(item => {
         const card = template.content.firstElementChild.cloneNode(true);
+        card.dataset.restaurantId = item.id;
         card.querySelector(".restaurant-photo").src = categoryPhotos[item.category] || categoryPhotos["기타"];
         card.querySelector(".restaurant-photo").alt = item.category + " 음식 사진";
         card.querySelector(".restaurant-name").textContent = item.name;
@@ -432,23 +493,20 @@ function render() {
         card.querySelector(".restaurant-meta").textContent =
           [item.location, item.price].filter(Boolean).join(" · ") || "위치 및 가격 정보 없음";
         card.querySelector(".restaurant-memo").textContent = item.memo || "아직 한 줄 평가가 없습니다.";
-        card.querySelector(".rating").textContent = stars(item.rating);
+        card.querySelector(".rating").textContent = stars(item.id);
         card.querySelector(".price").textContent = "";
+
         const mapLink = card.querySelector(".map-link");
         mapLink.href = "https://www.google.com/maps/search/?api=1&query=" +
           encodeURIComponent(item.name + " " + (item.location || "안산 한양대 ERICA"));
+
         const select = card.querySelector(".tier-select");
-        select.value = item.tier;
-        select.addEventListener("change", () => {
-          item.tier = select.value;
-          save();
-        });
-        card.querySelector(".delete-btn").addEventListener("click", () => {
-          if (confirm(`'${item.name}' 맛집을 삭제할까요?`)) {
-            restaurants = restaurants.filter(r => r.id !== item.id);
-            save();
-          }
-        });
+        select.value = tier.id;
+        select.disabled = true;
+        const label = card.querySelector(".tier-select-label");
+        label.firstChild.textContent = "자동 티어";
+        const del = card.querySelector(".delete-btn");
+        del.style.display = "none";
         content.appendChild(card);
       });
     }
@@ -456,196 +514,172 @@ function render() {
   });
 
   document.getElementById("totalCount").textContent = restaurants.length;
-  document.getElementById("topCount").textContent = restaurants.filter(r => r.tier === "S").length;
-  const rated = restaurants.filter(r => Number(r.rating) > 0);
-  const average = rated.length
-    ? (rated.reduce((sum, r) => sum + Number(r.rating), 0) / rated.length).toFixed(1)
+  document.getElementById("topCount").textContent =
+    restaurants.filter(r => automaticTier(r.id) === "S").length;
+  const allRatings = restaurants.flatMap(r => communityFor(r.id).reviews);
+  const average = allRatings.length
+    ? (allRatings.reduce((sum, r) =>
+        sum + (r.taste + r.value + r.portion + r.mood) / 4, 0
+      ) / allRatings.length).toFixed(1)
     : "-";
   document.getElementById("avgRating").textContent = average;
 }
 
-document.getElementById("openFormBtn").addEventListener("click", () => dialog.showModal());
-function closeDialog() { dialog.close(); form.reset(); }
-document.getElementById("closeFormBtn").addEventListener("click", closeDialog);
-document.getElementById("cancelFormBtn").addEventListener("click", closeDialog);
+function closeRestaurantDialog() {
+  dialog.close();
+  form.reset();
+}
 
-form.addEventListener("submit", event => {
+document.getElementById("openFormBtn").addEventListener("click", () => dialog.showModal());
+document.getElementById("closeFormBtn").addEventListener("click", closeRestaurantDialog);
+document.getElementById("cancelFormBtn").addEventListener("click", closeRestaurantDialog);
+
+form.addEventListener("submit", async event => {
   event.preventDefault();
   const data = new FormData(form);
-  restaurants.push({
-    id: createRestaurantId(),
-    name: data.get("name").trim(),
+  const payload = {
+    name: String(data.get("name")).trim(),
     category: data.get("category"),
-    tier: data.get("tier"),
-    rating: Number(data.get("rating")),
-    price: data.get("price").trim(),
-    location: data.get("location").trim(),
-    memo: data.get("memo").trim()
-  });
-  save();
-  closeDialog();
+    price: String(data.get("price") || "").trim() || null,
+    location: String(data.get("location") || "").trim() || null,
+    memo: String(data.get("memo") || "").trim() || null
+  };
+
+  const { error } = await db.from("restaurants").insert(payload);
+  if (error) {
+    showError("맛집 등록에 실패했어.", error);
+    return;
+  }
+  closeRestaurantDialog();
+  await loadAll();
+  alert("맛집이 모든 방문자에게 공개 등록됐어!");
 });
 
-document.getElementById("resetDemoBtn").addEventListener("click", () => {
-  if (confirm("현재 브라우저에 저장된 맛집, 후기, 메뉴 추천을 모두 삭제하고 빈 티어표로 만들까요?")) {
-    restaurants = [];
-    communityData = {};
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(COMMUNITY_KEY);
-    save();
-  }
-});
+document.getElementById("resetDemoBtn").addEventListener("click", loadAll);
 document.getElementById("searchInput").addEventListener("input", render);
 document.getElementById("categoryFilter").addEventListener("change", render);
-render();
 
+board.addEventListener("click", event => {
+  if (event.target.closest("button, select, a")) return;
+  const card = event.target.closest(".restaurant-card");
+  if (card?.dataset.restaurantId) showRestaurantDetails(card.dataset.restaurantId);
+});
 
-// --- 익명 평가 및 메뉴 추천 시제품 (현재 브라우저에만 저장) ---
-const COMMUNITY_KEY = "erica-food-community-v1";
-let communityData = {};
-let activeRestaurantId = null;
-try { communityData = JSON.parse(localStorage.getItem(COMMUNITY_KEY) || "{}"); } catch { communityData = {}; }
-
-function communityFor(id) {
-  if (!communityData[id]) communityData[id] = { reviews: [], menus: [] };
-  return communityData[id];
-}
-function persistCommunity() {
-  localStorage.setItem(COMMUNITY_KEY, JSON.stringify(communityData));
-}
-function averageFor(id) {
-  const reviews = communityFor(id).reviews;
-  if (!reviews.length) return null;
-  return reviews.reduce((sum, r) => sum + (r.taste + r.value + r.portion + r.mood) / 4, 0) / reviews.length;
-}
-function automaticTier(id) {
-  const reviews = communityFor(id).reviews;
-  const avg = averageFor(id);
-  if (reviews.length < 3 || avg === null) return null;
-  if (avg >= 4.5) return "S";
-  if (avg >= 4.0) return "A";
-  if (avg >= 3.0) return "B";
-  if (avg >= 2.0) return "C";
-  return "D";
-}
-function showRestaurantDetails(id) {
+async function showRestaurantDetails(id) {
   activeRestaurantId = id;
   const restaurant = restaurants.find(r => r.id === id);
   if (!restaurant) return;
   const data = communityFor(id);
   const avg = averageFor(id);
+
   document.getElementById("detailName").textContent = restaurant.name;
-  document.getElementById("detailMeta").textContent = [restaurant.category, restaurant.location, restaurant.price].filter(Boolean).join(" · ");
-  document.getElementById("detailMemo").textContent = restaurant.memo || "등록된 한 줄 평가가 없습니다.";
+  document.getElementById("detailMeta").textContent =
+    [restaurant.category, restaurant.location, restaurant.price].filter(Boolean).join(" · ");
+  document.getElementById("detailMemo").textContent =
+    restaurant.memo || "등록된 한 줄 평가가 없습니다.";
   document.getElementById("detailAverage").textContent = avg === null ? "-" : avg.toFixed(1) + " / 5";
   document.getElementById("detailReviewCount").textContent = data.reviews.length + "명";
+
   const menuList = document.getElementById("menuList");
   menuList.innerHTML = "";
   if (!data.menus.length) menuList.textContent = "아직 추천 메뉴가 없습니다.";
-  [...data.menus].sort((a,b) => b.votes-a.votes).forEach(menu => {
-    const item = document.createElement("div"); item.className = "menu-item";
+
+  [...data.menus].sort((a, b) => b.votes - a.votes).forEach(menu => {
+    const item = document.createElement("div");
+    item.className = "menu-item";
     const info = document.createElement("div");
-    const name = document.createElement("strong"); name.textContent = menu.name;
-    const count = document.createElement("small"); count.textContent = `추천 ${menu.votes}회`;
-    info.append(name,count);
-    const vote = document.createElement("button"); vote.className = "recommend-btn"; vote.type = "button"; vote.textContent = "👍 추천";
-    vote.addEventListener("click", () => { menu.votes++; persistCommunity(); showRestaurantDetails(id); });
-    item.append(info,vote); menuList.append(item);
+    const name = document.createElement("strong");
+    name.textContent = menu.name;
+    const count = document.createElement("small");
+    count.textContent = `추천 ${menu.votes}회`;
+    info.append(name, count);
+
+    const vote = document.createElement("button");
+    vote.className = "recommend-btn";
+    vote.type = "button";
+    vote.textContent = "👍 추천";
+    vote.addEventListener("click", async () => {
+      const { error } = await db.from("menu_votes").insert({ menu_id: menu.id });
+      if (error) return showError("메뉴 추천에 실패했어.", error);
+      await loadAll();
+      await showRestaurantDetails(id);
+    });
+    item.append(info, vote);
+    menuList.append(item);
   });
+
   const reviewList = document.getElementById("reviewList");
   reviewList.innerHTML = "";
   if (!data.reviews.length) reviewList.textContent = "첫 번째 익명 후기를 남겨보세요.";
-  [...data.reviews].slice().reverse().forEach(review => {
-    const item = document.createElement("div"); item.className = "review-item";
+  [...data.reviews].forEach(review => {
+    const item = document.createElement("div");
+    item.className = "review-item";
     const info = document.createElement("div");
     const title = document.createElement("strong");
-    title.textContent = `익명 방문자 · 평균 ${((review.taste+review.value+review.portion+review.mood)/4).toFixed(1)}점`;
-    const comment = document.createElement("small"); comment.textContent = review.comment || "별점 평가만 등록했습니다.";
-    const detail = document.createElement("small"); detail.textContent = `맛 ${review.taste} · 가격 ${review.value} · 양 ${review.portion} · 분위기 ${review.mood}`;
-    info.append(title,comment,detail); item.append(info); reviewList.append(item);
+    title.textContent =
+      `익명 방문자 · 평균 ${((review.taste + review.value + review.portion + review.mood) / 4).toFixed(1)}점`;
+    const comment = document.createElement("small");
+    comment.textContent = review.comment || "별점 평가만 등록했습니다.";
+    const detail = document.createElement("small");
+    detail.textContent =
+      `맛 ${review.taste} · 가격 ${review.value} · 양 ${review.portion} · 분위기 ${review.mood}`;
+    info.append(title, comment, detail);
+    item.append(info);
+    reviewList.append(item);
   });
-  document.getElementById("detailDialog").showModal();
+
+  if (!detailDialog.open) detailDialog.showModal();
 }
 
-document.getElementById("tierBoard").addEventListener("click", event => {
-  if (event.target.closest("button, select, a")) return;
-  const card = event.target.closest(".restaurant-card");
-  if (!card) return;
-  const cards = [...document.querySelectorAll(".restaurant-card")];
-  const visibleIndex = cards.indexOf(card);
-  const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
-  const category = document.getElementById("categoryFilter").value;
-  const visibleRestaurants = restaurants.filter(r => r.name.toLowerCase().includes(keyword) && (category === "전체" || r.category === category))
-    .filter(r => (automaticTier(r.id) || r.tier) === card.closest(".tier-row").className.match(/tier-([SABCD])/)?.[1]);
-  if (visibleRestaurants[visibleIndex] && visibleRestaurants[visibleIndex].name === card.querySelector(".restaurant-name").textContent) {
-    showRestaurantDetails(visibleRestaurants[visibleIndex].id);
-  } else {
-    const found = restaurants.find(r => r.name === card.querySelector(".restaurant-name").textContent);
-    if (found) showRestaurantDetails(found.id);
-  }
-});
-
-document.getElementById("reviewForm").addEventListener("submit", event => {
+document.getElementById("reviewForm").addEventListener("submit", async event => {
   event.preventDefault();
+  if (!activeRestaurantId) return;
   const fd = new FormData(event.currentTarget);
-  const data = communityFor(activeRestaurantId);
-  data.reviews.push({
-    taste:Number(fd.get("taste")), value:Number(fd.get("value")),
-    portion:Number(fd.get("portion")), mood:Number(fd.get("mood")),
-    comment:fd.get("comment").trim(), createdAt:new Date().toISOString()
-  });
-  persistCommunity();
+  const payload = {
+    restaurant_id: activeRestaurantId,
+    taste: Number(fd.get("taste")),
+    value: Number(fd.get("value")),
+    portion: Number(fd.get("portion")),
+    mood: Number(fd.get("mood")),
+    comment: String(fd.get("comment") || "").trim() || null
+  };
+
+  const { error } = await db.from("reviews").insert(payload);
+  if (error) return showError("익명 평가 등록에 실패했어.", error);
+
   event.currentTarget.reset();
-  showRestaurantDetails(activeRestaurantId);
-  render();
-  alert("익명 평가가 이 브라우저에 저장됐습니다.");
+  await loadAll();
+  await showRestaurantDetails(activeRestaurantId);
+  alert("익명 평가가 전체 방문자에게 공개됐어!");
 });
 
-document.getElementById("menuForm").addEventListener("submit", event => {
+document.getElementById("menuForm").addEventListener("submit", async event => {
   event.preventDefault();
+  if (!activeRestaurantId) return;
   const fd = new FormData(event.currentTarget);
-  const name = fd.get("menuName").trim();
+  const name = String(fd.get("menuName") || "").trim();
   if (!name) return;
-  const data = communityFor(activeRestaurantId);
-  if (data.menus.some(menu => menu.name.toLowerCase() === name.toLowerCase())) {
-    alert("이미 등록된 메뉴입니다. 기존 메뉴의 추천 버튼을 눌러주세요.");
-    return;
-  }
-  data.menus.push({ name, votes:0 });
-  persistCommunity();
-  event.currentTarget.reset();
-  showRestaurantDetails(activeRestaurantId);
-});
-document.getElementById("closeDetailBtn").addEventListener("click", () => document.getElementById("detailDialog").close());
 
-// 기존 렌더링 결과에 익명 평가 평균과 자동 티어를 표시하도록 보완
-const originalRender = render;
-render = function() {
-  restaurants.forEach(restaurant => {
-    const auto = automaticTier(restaurant.id);
-    if (auto) restaurant.tier = auto;
+  const { error } = await db.from("menu_items").insert({
+    restaurant_id: activeRestaurantId,
+    name
   });
-  originalRender();
-  restaurants.forEach(restaurant => {
-    const auto = automaticTier(restaurant.id);
-    if (!auto) return;
-    const cards = [...document.querySelectorAll(".restaurant-card")];
-    const card = cards.find(el => el.querySelector(".restaurant-name")?.textContent === restaurant.name);
-    if (!card) return;
-    const select = card.querySelector(".tier-select");
-    if (select) { select.value = auto; select.disabled = true; }
-    const rating = card.querySelector(".rating");
-    const avg = averageFor(restaurant.id);
-    if (rating) rating.textContent = `방문자 평균 ${avg.toFixed(1)} / 5 · ${communityFor(restaurant.id).reviews.length}명 평가`;
-    const label = card.querySelector(".tier-select-label");
-    if (label && !label.querySelector(".tier-auto-note")) {
-      const note = document.createElement("span"); note.className = "tier-auto-note"; note.textContent = "평가 3개 이상 · 자동 티어";
-      label.append(note);
+  if (error) {
+    if (error.code === "23505") {
+      alert("이미 등록된 메뉴야. 기존 메뉴의 추천 버튼을 눌러줘.");
+      return;
     }
-  });
-};
-render();
+    return showError("메뉴 등록에 실패했어.", error);
+  }
 
+  event.currentTarget.reset();
+  await loadAll();
+  await showRestaurantDetails(activeRestaurantId);
+});
+
+document.getElementById("closeDetailBtn").addEventListener("click", () => detailDialog.close());
+
+loadAll();
 </script>
 </body>
 </html>
