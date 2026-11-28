@@ -44,8 +44,24 @@ button, input, select, textarea { font: inherit; }
 .tier-D .tier-label { background: #a66d66; }
 .tier-content { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); align-content: center; gap: 10px; padding: 14px; }
 .empty-tier { align-self: center; color: #a0aaa4; font-size: 12px; }
-.restaurant-card { display: flex; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: #fbfcfb; }
-.card-main { min-width: 0; }
+.restaurant-card {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fbfcfb;
+}
+.card-main {
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
 .card-title-line { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .restaurant-name { margin: 0; font-size: 14px; }
 .category-tag { padding: 3px 7px; border-radius: 20px; background: #edf4ef; color: var(--green); font-size: 9px; font-weight: 700; }
@@ -54,6 +70,13 @@ button, input, select, textarea { font: inherit; }
 .card-bottom { display: flex; gap: 10px; margin-top: 10px; font-size: 10px; }
 .rating { color: #d69a20; } .price { color: var(--muted); }
 .card-controls { display: flex; flex-direction: column; align-items: end; justify-content: space-between; flex-shrink: 0; }
+
+.restaurant-name { overflow-wrap: anywhere; }
+.restaurant-meta, .restaurant-memo { overflow-wrap: anywhere; word-break: keep-all; }
+.card-title-line { min-width: 0; }
+.card-controls { min-width: 58px; }
+.card-bottom { flex-wrap: wrap; }
+
 .tier-select-label { color: var(--muted); font-size: 9px; text-align: right; }
 .tier-select { display: block; margin-top: 4px; border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; background: #fff; color: var(--ink); font-weight: 800; }
 .delete-btn { border: 0; padding: 4px 0; color: #a66d66; background: transparent; font-size: 10px; cursor: pointer; }
@@ -80,7 +103,11 @@ footer span { color: #9aa39d; font-weight: 400; letter-spacing: 0; }
   .filters input { flex: 1; min-width: 0; } .filters select { min-width: 105px; }
   .tier-row { grid-template-columns: 66px 1fr; }
   .tier-label strong { font-size: 24px; } .tier-content { grid-template-columns: 1fr; padding: 9px; }
-  .restaurant-card { padding: 11px; } .form-grid { grid-template-columns: 1fr; }
+  .restaurant-card { grid-template-columns: 68px minmax(0, 1fr) auto; gap: 9px; padding: 11px; }
+  .restaurant-photo { width: 68px; min-width: 68px; height: 84px; }
+  .card-controls { min-width: 48px; }
+  .tier-select { max-width: 52px; }
+  .form-grid { grid-template-columns: 1fr; }
   footer { gap: 10px; flex-direction: column; }
 }
 
@@ -94,6 +121,85 @@ footer span { color: #9aa39d; font-weight: 400; letter-spacing: 0; }
   .restaurant-photo { width: 68px; min-width: 68px; height: 84px; }
 }
 
+
+/* Community features */
+.restaurant-card { cursor: pointer; }
+.detail-card { display:grid; gap:18px; padding:26px; }
+.detail-section { border-top:1px solid var(--line); padding-top:16px; }
+.detail-section h3 { margin:0 0 12px; font-size:16px; }
+.detail-summary { color:var(--muted); font-size:12px; line-height:1.7; }
+.detail-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+.metric { padding:12px; border:1px solid var(--line); border-radius:10px; background:#fbfcfb; }
+.metric span { display:block; color:var(--muted); font-size:10px; }
+.metric strong { display:block; margin-top:5px; font-size:18px; }
+.inline-form { display:grid; gap:10px; }
+.inline-form label { display:grid; gap:6px; color:#4c5952; font-size:11px; font-weight:700; }
+.inline-form input, .inline-form select, .inline-form textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:10px; background:#fbfcfb; color:var(--ink); font-size:12px; }
+.menu-list, .review-list { display:grid; gap:9px; }
+.menu-item, .review-item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:#fbfcfb; }
+.menu-item strong, .review-item strong { font-size:12px; }
+.menu-item small, .review-item small { display:block; margin-top:4px; color:var(--muted); font-size:10px; }
+.recommend-btn { border:1px solid #dce9df; border-radius:8px; padding:7px 10px; color:var(--green); background:#edf4ef; font-size:11px; font-weight:800; }
+.tier-auto-note { display:block; margin-top:5px; color:var(--muted); font-size:9px; }
+@media (max-width:650px) { .detail-card { padding:18px; } }
+/* 카드 레이아웃 최종 수정 */
+.tier-content {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.restaurant-card {
+  display: flex !important;
+  align-items: flex-start !important;
+  width: 100%;
+  min-width: 0;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.restaurant-photo {
+  flex: 0 0 88px !important;
+  width: 88px !important;
+  min-width: 88px !important;
+  height: 100px !important;
+  object-fit: cover;
+}
+
+.card-main {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.card-controls {
+  flex: 0 0 58px !important;
+  min-width: 58px;
+  align-items: center;
+}
+
+.restaurant-name,
+.restaurant-meta,
+.restaurant-memo {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+@media (max-width: 650px) {
+  .restaurant-photo {
+    flex-basis: 68px !important;
+    width: 68px !important;
+    min-width: 68px !important;
+    height: 84px !important;
+  }
+
+  .card-controls {
+    flex-basis: 48px !important;
+    min-width: 48px;
+  }
+}
 </style>
 </head>
 <body>
@@ -109,7 +215,7 @@ footer span { color: #9aa39d; font-weight: 400; letter-spacing: 0; }
       <p class="hero-copy">직접 방문한 맛집을 추가하고 나만의 기준으로 평가해 보세요.</p>
       <div class="hero-actions">
         <button class="primary-btn" id="openFormBtn">＋ 맛집 추가하기</button>
-        <button class="secondary-btn" id="resetDemoBtn" type="button">초기 목록 복원</button>
+        <button class="secondary-btn" id="resetDemoBtn" type="button">새로고침</button>
       </div>
     </section>
 
@@ -135,7 +241,7 @@ footer span { color: #9aa39d; font-weight: 400; letter-spacing: 0; }
     </section>
 
     <section id="tierBoard" class="tier-board"></section>
-    <p class="footnote">※ 처음에는 빈 티어표로 시작합니다. 방문한 맛집을 직접 등록해 보세요.</p>
+    <p class="footnote">※ 빈 티어표에서 시작합니다. 맛집을 직접 등록하고 평가해 보세요.</p>
   </main>
 
   <dialog id="restaurantDialog">
@@ -194,30 +300,61 @@ footer span { color: #9aa39d; font-weight: 400; letter-spacing: 0; }
     </article>
   </template>
 
+
+  <dialog id="detailDialog">
+    <div class="detail-card">
+      <div class="form-heading">
+        <div><p class="eyebrow">RESTAURANT COMMUNITY</p><h2 id="detailName">맛집 상세정보</h2></div>
+        <button type="button" class="icon-btn" id="closeDetailBtn" aria-label="닫기">✕</button>
+      </div>
+      <p id="detailMeta" class="detail-summary"></p>
+      <p id="detailMemo" class="detail-summary"></p>
+      <div class="detail-grid">
+        <div class="metric"><span>방문자 평균 별점</span><strong id="detailAverage">-</strong></div>
+        <div class="metric"><span>평가 참여 수</span><strong id="detailReviewCount">0명</strong></div>
+      </div>
+      <section class="detail-section">
+        <h3>⭐ 익명 평가 남기기</h3>
+        <form id="reviewForm" class="inline-form">
+          <div class="form-grid">
+            <label>맛 <select name="taste"><option value="5">5점</option><option value="4">4점</option><option value="3" selected>3점</option><option value="2">2점</option><option value="1">1점</option></select></label>
+            <label>가격 <select name="value"><option value="5">5점</option><option value="4">4점</option><option value="3" selected>3점</option><option value="2">2점</option><option value="1">1점</option></select></label>
+            <label>양 <select name="portion"><option value="5">5점</option><option value="4">4점</option><option value="3" selected>3점</option><option value="2">2점</option><option value="1">1점</option></select></label>
+            <label>분위기 <select name="mood"><option value="5">5점</option><option value="4">4점</option><option value="3" selected>3점</option><option value="2">2점</option><option value="1">1점</option></select></label>
+          </div>
+          <label>방문 후기 <textarea name="comment" rows="3" maxlength="300" placeholder="방문 경험을 자유롭게 적어주세요. (최대 300자)"></textarea></label>
+          <button class="primary-btn" type="submit">익명 평가 등록</button>
+        </form>
+      </section>
+      <section class="detail-section">
+        <h3>🍽️ 메뉴 추천</h3>
+        <form id="menuForm" class="inline-form">
+          <label>추천 메뉴 이름 <input name="menuName" required maxlength="40" placeholder="예: 제육볶음"></label>
+          <button class="secondary-btn" type="submit">메뉴 추가하기</button>
+        </form>
+        <div id="menuList" class="menu-list" style="margin-top:12px"></div>
+      </section>
+      <section class="detail-section">
+        <h3>💬 방문자 후기</h3>
+        <div id="reviewList" class="review-list"></div>
+      </section>
+      <p class="detail-summary">※ 평가는 익명으로 공개 저장됩니다. 로그인 없이 참여하므로 같은 사람이 여러 번 평가하거나 추천할 수 있습니다.</p>
+    </div>
+  </dialog>
+
   <footer>ERICA FOOD TIER LIST <span>나만의 맛집 지도를 만들어 보세요.</span></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+const SUPABASE_URL = "https://cxokrmuiqhzzrjfcjgwu.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_xDCjVtQioOmuxBW-s9z5sw_oV3ov1Cd";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 const tiers = [
   { id: "S", title: "인생 맛집" },
   { id: "A", title: "추천 맛집" },
   { id: "B", title: "무난한 맛집" },
   { id: "C", title: "조금 아쉬움" },
   { id: "D", title: "재방문은 고민" }
-];
-
-const STORAGE_KEY = "erica-food-tier-list-v1";
-
-// 주변 음식점의 상호·주소는 검색으로 확인한 초기 목록입니다.
-// 티어 B는 실제 맛 평가가 아닌 임시 배치이며, 사용자가 직접 변경할 수 있습니다.
-const starterRestaurants = [
-  { id: "starter-1", name: "도스마스", category: "기타", tier: "B", rating: 0, price: "", location: "안산시 상록구 사동", memo: "초기 등록 예시 · 방문 후 티어를 직접 평가해 보세요." },
-  { id: "starter-2", name: "자이카", category: "기타", tier: "B", rating: 0, price: "", location: "안산시 상록구 한양대학로 45-1, 2층", memo: "인도 음식점 · 초기 등록 예시" },
-  { id: "starter-3", name: "인더비엣 안산한양대에리카점", category: "기타", tier: "B", rating: 0, price: "", location: "안산시 상록구 성안길 78-3", memo: "베트남 음식점 · 초기 등록 예시" },
-  { id: "starter-4", name: "동아리식당", category: "한식", tier: "B", rating: 0, price: "", location: "안산시 상록구 학사2길 13", memo: "초기 등록 예시 · 방문 후 티어를 직접 평가해 보세요." },
-  { id: "starter-5", name: "MEAL PLAN B", category: "기타", tier: "B", rating: 0, price: "", location: "안산시 상록구 학사2길 11-1", memo: "부리토 음식점 · 초기 등록 예시" },
-  { id: "starter-6", name: "백소정 안산한양대점", category: "일식", tier: "B", rating: 0, price: "", location: "안산시 상록구 한양대학로 60", memo: "초기 등록 예시 · 방문 후 티어를 직접 평가해 보세요." },
-  { id: "starter-7", name: "뉴욕버거 한양대에리카점", category: "양식", tier: "B", rating: 0, price: "", location: "안산시 상록구 한양대학로 55", memo: "학생복지관 2층 · 초기 등록 예시" },
-  { id: "starter-8", name: "남월 쌀국수 안산한양대 본점", category: "기타", tier: "B", rating: 0, price: "", location: "안산시 상록구 성안길 81, 101호", memo: "베트남 음식점 · 초기 등록 예시" },
-  { id: "starter-9", name: "쓰리파스타 한양대에리카점", category: "양식", tier: "B", rating: 0, price: "", location: "안산시 상록구 성안길 84-1", memo: "파스타·피자 음식점 · 초기 등록 예시" }
 ];
 
 const categoryPhotos = {
@@ -229,38 +366,99 @@ const categoryPhotos = {
   "카페": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=500&q=80",
   "기타": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&q=80"
 };
-categoryPhotos["한식"] = "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=500&q=80";
 
-let restaurants;
-try {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  restaurants = saved === null ? [...starterRestaurants] : JSON.parse(saved);
-} catch {
-  restaurants = [...starterRestaurants];
-}
+let restaurants = [];
+let communityData = {};
+let activeRestaurantId = null;
+let isLoading = false;
 
 const board = document.getElementById("tierBoard");
 const dialog = document.getElementById("restaurantDialog");
 const form = document.getElementById("restaurantForm");
 const template = document.getElementById("restaurantTemplate");
+const detailDialog = document.getElementById("detailDialog");
 
-function save() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(restaurants));
-  } catch (error) {
-    console.warn("브라우저 저장소를 사용할 수 없습니다.", error);
+function showError(message, error) {
+  console.error(message, error);
+  alert(message + (error?.message ? "\n\n" + error.message : ""));
+}
+
+function communityFor(id) {
+  if (!communityData[id]) communityData[id] = { reviews: [], menus: [] };
+  return communityData[id];
+}
+
+function averageFor(id) {
+  const reviews = communityFor(id).reviews;
+  if (!reviews.length) return null;
+  return reviews.reduce((sum, r) =>
+    sum + (Number(r.taste) + Number(r.value) + Number(r.portion) + Number(r.mood)) / 4, 0
+  ) / reviews.length;
+}
+
+function automaticTier(id) {
+  const reviews = communityFor(id).reviews;
+  const avg = averageFor(id);
+  if (reviews.length < 3 || avg === null) return "B";
+  if (avg >= 4.5) return "S";
+  if (avg >= 4.0) return "A";
+  if (avg >= 3.0) return "B";
+  if (avg >= 2.0) return "C";
+  return "D";
+}
+
+function stars(id) {
+  const avg = averageFor(id);
+  return avg === null
+    ? "평가 대기"
+    : `방문자 평균 ${avg.toFixed(1)} / 5 · ${communityFor(id).reviews.length}명 평가`;
+}
+
+async function loadAll() {
+  if (isLoading) return;
+  isLoading = true;
+  board.innerHTML = '<p class="empty-tier">Supabase에서 맛집 정보를 불러오는 중...</p>';
+
+  const [restaurantResult, reviewResult, menuResult, voteResult] = await Promise.all([
+    db.from("restaurants").select("*").order("created_at", { ascending: false }),
+    db.from("reviews").select("*").order("created_at", { ascending: false }),
+    db.from("menu_items").select("*").order("created_at", { ascending: true }),
+    db.from("menu_votes").select("*")
+  ]);
+
+  isLoading = false;
+
+  const failed = [restaurantResult, reviewResult, menuResult, voteResult].find(r => r.error);
+  if (failed) {
+    showError("데이터를 불러오지 못했어. Supabase 테이블과 API 권한을 확인해줘.", failed.error);
+    board.innerHTML = '<p class="empty-tier">데이터를 불러오지 못했습니다.</p>';
+    return;
   }
+
+  restaurants = restaurantResult.data || [];
+  communityData = {};
+
+  (reviewResult.data || []).forEach(review => {
+    const item = communityFor(review.restaurant_id);
+    item.reviews.push({
+      taste: Number(review.taste),
+      value: Number(review.value),
+      portion: Number(review.portion),
+      mood: Number(review.mood),
+      comment: review.comment || "",
+      createdAt: review.created_at
+    });
+  });
+
+  (menuResult.data || []).forEach(menu => {
+    communityFor(menu.restaurant_id).menus.push({
+      id: menu.id,
+      name: menu.name,
+      votes: (voteResult.data || []).filter(vote => vote.menu_id === menu.id).length
+    });
+  });
+
   render();
-}
-
-function createRestaurantId() {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return window.crypto.randomUUID();
-  }
-  return "restaurant-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-}
-function stars(n) {
-  return Number(n) > 0 ? "내 별점 " + "★".repeat(Number(n)) + "☆".repeat(5 - Number(n)) : "내 별점 미등록";
 }
 
 function render() {
@@ -277,9 +475,9 @@ function render() {
     row.className = `tier-row tier-${tier.id}`;
     row.innerHTML = `<div class="tier-label"><strong>${tier.id}</strong><span>${tier.title}</span></div><div class="tier-content"></div>`;
     const content = row.querySelector(".tier-content");
-    const items = filtered.filter(r => r.tier === tier.id);
+    const items = filtered.filter(r => automaticTier(r.id) === tier.id);
 
-    if (items.length === 0) {
+    if (!items.length) {
       const empty = document.createElement("span");
       empty.className = "empty-tier";
       empty.textContent = "아직 등록된 맛집이 없어요.";
@@ -287,6 +485,7 @@ function render() {
     } else {
       items.forEach(item => {
         const card = template.content.firstElementChild.cloneNode(true);
+        card.dataset.restaurantId = item.id;
         card.querySelector(".restaurant-photo").src = categoryPhotos[item.category] || categoryPhotos["기타"];
         card.querySelector(".restaurant-photo").alt = item.category + " 음식 사진";
         card.querySelector(".restaurant-name").textContent = item.name;
@@ -294,23 +493,20 @@ function render() {
         card.querySelector(".restaurant-meta").textContent =
           [item.location, item.price].filter(Boolean).join(" · ") || "위치 및 가격 정보 없음";
         card.querySelector(".restaurant-memo").textContent = item.memo || "아직 한 줄 평가가 없습니다.";
-        card.querySelector(".rating").textContent = stars(item.rating);
+        card.querySelector(".rating").textContent = stars(item.id);
         card.querySelector(".price").textContent = "";
+
         const mapLink = card.querySelector(".map-link");
         mapLink.href = "https://www.google.com/maps/search/?api=1&query=" +
           encodeURIComponent(item.name + " " + (item.location || "안산 한양대 ERICA"));
+
         const select = card.querySelector(".tier-select");
-        select.value = item.tier;
-        select.addEventListener("change", () => {
-          item.tier = select.value;
-          save();
-        });
-        card.querySelector(".delete-btn").addEventListener("click", () => {
-          if (confirm(`'${item.name}' 맛집을 삭제할까요?`)) {
-            restaurants = restaurants.filter(r => r.id !== item.id);
-            save();
-          }
-        });
+        select.value = tier.id;
+        select.disabled = true;
+        const label = card.querySelector(".tier-select-label");
+        label.firstChild.textContent = "자동 티어";
+        const del = card.querySelector(".delete-btn");
+        del.style.display = "none";
         content.appendChild(card);
       });
     }
@@ -318,46 +514,172 @@ function render() {
   });
 
   document.getElementById("totalCount").textContent = restaurants.length;
-  document.getElementById("topCount").textContent = restaurants.filter(r => r.tier === "S").length;
-  const rated = restaurants.filter(r => Number(r.rating) > 0);
-  const average = rated.length
-    ? (rated.reduce((sum, r) => sum + Number(r.rating), 0) / rated.length).toFixed(1)
+  document.getElementById("topCount").textContent =
+    restaurants.filter(r => automaticTier(r.id) === "S").length;
+  const allRatings = restaurants.flatMap(r => communityFor(r.id).reviews);
+  const average = allRatings.length
+    ? (allRatings.reduce((sum, r) =>
+        sum + (r.taste + r.value + r.portion + r.mood) / 4, 0
+      ) / allRatings.length).toFixed(1)
     : "-";
   document.getElementById("avgRating").textContent = average;
 }
 
-document.getElementById("openFormBtn").addEventListener("click", () => dialog.showModal());
-function closeDialog() { dialog.close(); form.reset(); }
-document.getElementById("closeFormBtn").addEventListener("click", closeDialog);
-document.getElementById("cancelFormBtn").addEventListener("click", closeDialog);
+function closeRestaurantDialog() {
+  dialog.close();
+  form.reset();
+}
 
-form.addEventListener("submit", event => {
+document.getElementById("openFormBtn").addEventListener("click", () => dialog.showModal());
+document.getElementById("closeFormBtn").addEventListener("click", closeRestaurantDialog);
+document.getElementById("cancelFormBtn").addEventListener("click", closeRestaurantDialog);
+
+form.addEventListener("submit", async event => {
   event.preventDefault();
   const data = new FormData(form);
-  restaurants.push({
-    id: createRestaurantId(),
-    name: data.get("name").trim(),
+  const payload = {
+    name: String(data.get("name")).trim(),
     category: data.get("category"),
-    tier: data.get("tier"),
-    rating: Number(data.get("rating")),
-    price: data.get("price").trim(),
-    location: data.get("location").trim(),
-    memo: data.get("memo").trim()
-  });
-  save();
-  closeDialog();
+    price: String(data.get("price") || "").trim() || null,
+    location: String(data.get("location") || "").trim() || null,
+    memo: String(data.get("memo") || "").trim() || null
+  };
+
+  const { error } = await db.from("restaurants").insert(payload);
+  if (error) {
+    showError("맛집 등록에 실패했어.", error);
+    return;
+  }
+  closeRestaurantDialog();
+  await loadAll();
+  alert("맛집이 모든 방문자에게 공개 등록됐어!");
 });
 
-document.getElementById("resetDemoBtn").addEventListener("click", () => {
-  if (confirm("초기 맛집 목록으로 복원할까요? 현재 직접 추가한 내용은 사라집니다.")) {
-    restaurants = [...starterRestaurants];
-    save();
-  }
-});
+document.getElementById("resetDemoBtn").addEventListener("click", loadAll);
 document.getElementById("searchInput").addEventListener("input", render);
 document.getElementById("categoryFilter").addEventListener("change", render);
-render();
 
+board.addEventListener("click", event => {
+  if (event.target.closest("button, select, a")) return;
+  const card = event.target.closest(".restaurant-card");
+  if (card?.dataset.restaurantId) showRestaurantDetails(card.dataset.restaurantId);
+});
+
+async function showRestaurantDetails(id) {
+  activeRestaurantId = id;
+  const restaurant = restaurants.find(r => r.id === id);
+  if (!restaurant) return;
+  const data = communityFor(id);
+  const avg = averageFor(id);
+
+  document.getElementById("detailName").textContent = restaurant.name;
+  document.getElementById("detailMeta").textContent =
+    [restaurant.category, restaurant.location, restaurant.price].filter(Boolean).join(" · ");
+  document.getElementById("detailMemo").textContent =
+    restaurant.memo || "등록된 한 줄 평가가 없습니다.";
+  document.getElementById("detailAverage").textContent = avg === null ? "-" : avg.toFixed(1) + " / 5";
+  document.getElementById("detailReviewCount").textContent = data.reviews.length + "명";
+
+  const menuList = document.getElementById("menuList");
+  menuList.innerHTML = "";
+  if (!data.menus.length) menuList.textContent = "아직 추천 메뉴가 없습니다.";
+
+  [...data.menus].sort((a, b) => b.votes - a.votes).forEach(menu => {
+    const item = document.createElement("div");
+    item.className = "menu-item";
+    const info = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = menu.name;
+    const count = document.createElement("small");
+    count.textContent = `추천 ${menu.votes}회`;
+    info.append(name, count);
+
+    const vote = document.createElement("button");
+    vote.className = "recommend-btn";
+    vote.type = "button";
+    vote.textContent = "👍 추천";
+    vote.addEventListener("click", async () => {
+      const { error } = await db.from("menu_votes").insert({ menu_id: menu.id });
+      if (error) return showError("메뉴 추천에 실패했어.", error);
+      await loadAll();
+      await showRestaurantDetails(id);
+    });
+    item.append(info, vote);
+    menuList.append(item);
+  });
+
+  const reviewList = document.getElementById("reviewList");
+  reviewList.innerHTML = "";
+  if (!data.reviews.length) reviewList.textContent = "첫 번째 익명 후기를 남겨보세요.";
+  [...data.reviews].forEach(review => {
+    const item = document.createElement("div");
+    item.className = "review-item";
+    const info = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent =
+      `익명 방문자 · 평균 ${((review.taste + review.value + review.portion + review.mood) / 4).toFixed(1)}점`;
+    const comment = document.createElement("small");
+    comment.textContent = review.comment || "별점 평가만 등록했습니다.";
+    const detail = document.createElement("small");
+    detail.textContent =
+      `맛 ${review.taste} · 가격 ${review.value} · 양 ${review.portion} · 분위기 ${review.mood}`;
+    info.append(title, comment, detail);
+    item.append(info);
+    reviewList.append(item);
+  });
+
+  if (!detailDialog.open) detailDialog.showModal();
+}
+
+document.getElementById("reviewForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!activeRestaurantId) return;
+  const fd = new FormData(event.currentTarget);
+  const payload = {
+    restaurant_id: activeRestaurantId,
+    taste: Number(fd.get("taste")),
+    value: Number(fd.get("value")),
+    portion: Number(fd.get("portion")),
+    mood: Number(fd.get("mood")),
+    comment: String(fd.get("comment") || "").trim() || null
+  };
+
+  const { error } = await db.from("reviews").insert(payload);
+  if (error) return showError("익명 평가 등록에 실패했어.", error);
+
+  event.currentTarget.reset();
+  await loadAll();
+  await showRestaurantDetails(activeRestaurantId);
+  alert("익명 평가가 전체 방문자에게 공개됐어!");
+});
+
+document.getElementById("menuForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!activeRestaurantId) return;
+  const fd = new FormData(event.currentTarget);
+  const name = String(fd.get("menuName") || "").trim();
+  if (!name) return;
+
+  const { error } = await db.from("menu_items").insert({
+    restaurant_id: activeRestaurantId,
+    name
+  });
+  if (error) {
+    if (error.code === "23505") {
+      alert("이미 등록된 메뉴야. 기존 메뉴의 추천 버튼을 눌러줘.");
+      return;
+    }
+    return showError("메뉴 등록에 실패했어.", error);
+  }
+
+  event.currentTarget.reset();
+  await loadAll();
+  await showRestaurantDetails(activeRestaurantId);
+});
+
+document.getElementById("closeDetailBtn").addEventListener("click", () => detailDialog.close());
+
+loadAll();
 </script>
 </body>
 </html>
